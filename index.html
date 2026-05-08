@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DealBuzz — Best Affiliate Deals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+
+<!-- Firebase SDK (compat v9) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<!-- Your Firebase config — edit firebase-config.js -->
+<script src="firebase-config.js"></script>
+<script>
+  // Initialise Firebase
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const db   = firebase.firestore();
+  const auth = firebase.auth();
+</script>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <a href="index.html" class="logo">
+      <span class="logo-icon">⚡</span>
+      <span>Deal<strong>Buzz</strong></span>
+    </a>
+    <nav class="nav-links">
+      <a href="index.html" class="active">Home</a>
+      <a href="#products">Products</a>
+      <a href="#categories">Categories</a>
+    </nav>
+    <div class="header-actions">
+      <button class="search-btn" onclick="toggleSearch()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      </button>
+      <button class="wishlist-btn" onclick="toggleWishlist()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span class="wishlist-count" id="wishlistCount">0</span>
+      </button>
+    </div>
+  </div>
+  <div class="search-bar" id="searchBar">
+    <input type="text" id="searchInput" placeholder="Search products, brands, categories…" oninput="filterProducts()">
+    <button onclick="toggleSearch()">✕</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge">🔥 Best Deals Curated Daily</div>
+    <h1>Discover <span class="hero-accent">Top Products</span><br>At Best Prices</h1>
+    <p>Hand-picked affiliate deals from Amazon, Wishlink, Flipkart & more. Click any product to grab the best price instantly.</p>
+    <div class="hero-cta">
+      <a href="#products" class="btn-primary">Browse Deals →</a>
+      <a href="#categories" class="btn-ghost">View Categories</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><strong id="totalProductsStat">—</strong><span>Products</span></div>
+      <div class="stat"><strong id="totalCatsStat">—</strong><span>Categories</span></div>
+      <div class="stat"><strong>100%</strong><span>Verified Links</span></div>
+    </div>
+  </div>
+  <div class="hero-visual">
+    <div class="floating-card fc1">
+      <div class="fc-icon">🛒</div>
+      <div class="fc-text"><strong>Amazon</strong><br><small>Associate Links</small></div>
+    </div>
+    <div class="floating-card fc2">
+      <div class="fc-icon">💫</div>
+      <div class="fc-text"><strong>Wishlink</strong><br><small>Creator Deals</small></div>
+    </div>
+    <div class="floating-card fc3">
+      <div class="fc-icon">💰</div>
+      <div class="fc-text"><strong>Save Big</strong><br><small>Exclusive Prices</small></div>
+    </div>
+    <div class="hero-circle"></div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee-strip">
+  <div class="marquee-track">
+    <span>🔥 HOT DEALS</span><span>•</span>
+    <span>📱 Tech Gadgets</span><span>•</span>
+    <span>🏠 Home & Living</span><span>•</span>
+    <span>👗 Fashion Picks</span><span>•</span>
+    <span>💄 Beauty Deals</span><span>•</span>
+    <span>📚 Books & More</span><span>•</span>
+    <span>🎮 Gaming Gear</span><span>•</span>
+    <span>🏋️ Fitness & Health</span><span>•</span>
+    <span>🔥 HOT DEALS</span><span>•</span>
+    <span>📱 Tech Gadgets</span><span>•</span>
+    <span>🏠 Home & Living</span><span>•</span>
+    <span>👗 Fashion Picks</span><span>•</span>
+    <span>💄 Beauty Deals</span><span>•</span>
+    <span>📚 Books & More</span>
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<section class="categories-section" id="categories">
+  <div class="container">
+    <div class="section-header">
+      <h2>Shop by Category</h2>
+      <p>Find exactly what you're looking for</p>
+    </div>
+    <div class="categories-grid" id="categoriesGrid"></div>
+  </div>
+</section>
+
+<!-- PRODUCTS -->
+<section class="products-section" id="products">
+  <div class="container">
+    <div class="products-header">
+      <div class="section-header">
+        <h2>Featured Deals</h2>
+        <p>Curated picks updated in real-time</p>
+      </div>
+      <div class="filter-controls">
+        <div class="filter-tabs" id="filterTabs">
+          <button class="filter-tab active" onclick="filterByCategory('all')">All</button>
+        </div>
+        <select class="sort-select" onchange="sortProducts(this.value)">
+          <option value="default">Sort: Default</option>
+          <option value="price-low">Price: Low to High</option>
+          <option value="price-high">Price: High to Low</option>
+          <option value="rating">Top Rated</option>
+          <option value="newest">Newest First</option>
+        </select>
+      </div>
+    </div>
+    <div class="products-grid" id="productsGrid"></div>
+    <div class="empty-state" id="emptyState" style="display:none">
+      <div class="empty-icon">🛍️</div>
+      <h3>No products yet</h3>
+      <p>The admin hasn't added any products yet. Check back soon!</p>
+    </div>
+  </div>
+</section>
+
+<!-- WISHLIST DRAWER -->
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+<div class="drawer" id="wishlistDrawer">
+  <div class="drawer-header">
+    <h3>My Wishlist ❤️</h3>
+    <button onclick="toggleWishlist()">✕</button>
+  </div>
+  <div class="drawer-body" id="wishlistBody"></div>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal()">
+  <div class="product-modal" id="productModal" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-content" id="modalContent"></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div class="logo"><span class="logo-icon">⚡</span><span>Deal<strong>Buzz</strong></span></div>
+        <p>Curating the best affiliate deals from top platforms. Every purchase supports this site.</p>
+        <div class="footer-disclaimer">⚠️ Affiliate Disclosure: This site earns commissions from qualifying purchases.</div>
+      </div>
+      <div class="footer-links">
+        <h4>Quick Links</h4>
+        <a href="index.html">Home</a>
+        <a href="#products">All Products</a>
+        <a href="#categories">Categories</a>
+      </div>
+      <div class="footer-links">
+        <h4>Platforms</h4>
+        <a href="https://amazon.in" target="_blank">Amazon India</a>
+        <a href="https://wishlink.com" target="_blank">Wishlink</a>
+        <a href="https://flipkart.com" target="_blank">Flipkart</a>
+        <a href="https://meesho.com" target="_blank">Meesho</a>
+      </div>
+      <div class="footer-links">
+        <h4>Info</h4>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Affiliate Disclosure</a>
+        <a href="#">Contact</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2025 DealBuzz. Powered by Firebase. Built for affiliate marketers.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="store.js"></script>
+</body>
+</html>

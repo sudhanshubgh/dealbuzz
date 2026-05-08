@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel — DealBuzz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="admin.css">
+
+<!-- Firebase SDK (compat v9) -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<!-- Your Firebase config -->
+<script src="firebase-config.js"></script>
+<script>
+  firebase.initializeApp(FIREBASE_CONFIG);
+  const db   = firebase.firestore();
+  const auth = firebase.auth();
+</script>
+</head>
+<body class="admin-body">
+
+<!-- ===== LOGIN GATE ===== -->
+<div id="loginGate">
+  <div class="login-bg">
+    <div class="login-card">
+      <div class="login-logo">
+        <span style="font-size:32px">⚡</span>
+        <div>
+          <strong>DealBuzz</strong>
+          <small>Admin Panel</small>
+        </div>
+      </div>
+      <h2 class="login-title">Sign In</h2>
+      <p class="login-sub">Use your Firebase admin account credentials</p>
+      <div class="login-form">
+        <div class="login-field">
+          <label>Email</label>
+          <input type="email" id="loginUser" placeholder="admin@yourdomain.com"
+                 autocomplete="email" onkeydown="if(event.key==='Enter')doLogin()">
+        </div>
+        <div class="login-field">
+          <label>Password</label>
+          <div class="pw-row">
+            <input type="password" id="loginPass" placeholder="••••••••"
+                   autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+            <button class="pw-toggle" onclick="togglePw()" title="Show/hide">👁</button>
+          </div>
+        </div>
+        <div class="login-error" id="loginError"></div>
+        <button class="login-btn" onclick="doLogin()">Sign In →</button>
+      </div>
+      <p class="login-hint">
+        Admin accounts are managed in<br>
+        <strong>Firebase Console → Authentication → Users</strong>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== ADMIN APP (hidden until logged in) ===== -->
+<div id="adminApp" style="display:none">
+<div class="admin-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar">
+    <div class="admin-logo">
+      <span class="logo-icon">⚡</span>
+      <div>
+        <strong>DealBuzz</strong>
+        <small>Admin Panel</small>
+      </div>
+    </div>
+    <nav class="admin-nav">
+      <a href="#" class="admin-nav-item active" onclick="return showSection('dashboard')">
+        <span>📊</span> Dashboard
+      </a>
+      <a href="#" class="admin-nav-item" onclick="return showSection('addProduct')">
+        <span>➕</span> Add Product
+      </a>
+      <a href="#" class="admin-nav-item" onclick="return showSection('manageProducts')">
+        <span>📦</span> Manage Products
+      </a>
+      <a href="#" class="admin-nav-item" onclick="return showSection('categories')">
+        <span>🏷️</span> Categories
+      </a>
+      <a href="#" class="admin-nav-item" onclick="return showSection('settings')">
+        <span>⚙️</span> Settings
+      </a>
+    </nav>
+    <div class="admin-sidebar-footer">
+      <div class="admin-user-badge">
+        <span>👤</span>
+        <span id="adminUserEmail" style="font-size:11px;opacity:0.6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px"></span>
+      </div>
+      <a href="index.html" class="view-store-btn">👁 View Store</a>
+      <button class="logout-btn" onclick="doLogout()">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="admin-main">
+
+    <!-- DASHBOARD -->
+    <section class="admin-section active" id="sec-dashboard">
+      <div class="admin-section-header">
+        <h1>Dashboard</h1>
+        <p>Overview of your affiliate store</p>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#FF6B35;color:#fff">📦</div>
+          <div class="stat-info"><strong id="dash-total">—</strong><span>Total Products</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#4361EE;color:#fff">🏷️</div>
+          <div class="stat-info"><strong id="dash-cats">—</strong><span>Categories</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#2EC4B6;color:#fff">🛒</div>
+          <div class="stat-info"><strong id="dash-amazon">—</strong><span>Amazon Links</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon" style="background:#E040FB;color:#fff">💫</div>
+          <div class="stat-info"><strong id="dash-wishlink">—</strong><span>Wishlink Products</span></div>
+        </div>
+      </div>
+      <div class="admin-card">
+        <h3>Quick Add Product</h3>
+        <p style="color:#888;margin-bottom:1.5rem">Paste your affiliate link and jump to the Add Product form</p>
+        <div class="quick-add">
+          <input type="url" id="quickLinkInput" placeholder="Paste Amazon / Wishlink / Flipkart affiliate URL…" class="admin-input">
+          <button class="btn-admin-primary" onclick="showSection('addProduct'); prefillLink()">Add Product →</button>
+        </div>
+      </div>
+      <div class="admin-card">
+        <h3>Recent Products</h3>
+        <div id="recentProducts" class="recent-list">
+          <p style="color:#888;text-align:center;padding:20px 0">Loading…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADD PRODUCT -->
+    <section class="admin-section" id="sec-addProduct">
+      <div class="admin-section-header">
+        <h1>Add New Product</h1>
+        <p>Paste your affiliate link, fill in product details, then save</p>
+      </div>
+      <div class="admin-card">
+        <!-- LINK DETECTOR -->
+        <div class="link-detector">
+          <label class="admin-label">🔗 Affiliate Link (Auto-detect platform)</label>
+          <div class="link-input-row">
+            <input type="url" id="affiliateLink"
+                   placeholder="Paste your Amazon / Wishlink / Flipkart / Meesho affiliate link…"
+                   class="admin-input" oninput="detectPlatform()">
+            <button class="btn-detect" onclick="autoFetchProduct()">
+              <span id="detectSpinner" style="display:none">⏳</span>
+              <span id="detectText">Detect & Fill</span>
+            </button>
+          </div>
+          <div class="platform-badge" id="platformBadge"></div>
+          <div class="fetch-note">
+            <strong>ℹ️ Note:</strong> Paste your affiliate link above — the platform is auto-detected.
+            Fill in product details manually below. The link powers the "Buy Now" button.
+          </div>
+        </div>
+
+        <div class="form-divider"><span>Product Details</span></div>
+
+        <div class="admin-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="admin-label">Product Name *</label>
+              <input type="text" id="prod-name" class="admin-input" placeholder="e.g. boAt Airdopes 141 TWS Earbuds">
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Brand</label>
+              <input type="text" id="prod-brand" class="admin-input" placeholder="e.g. boAt, Samsung, Philips">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="admin-label">Product Description</label>
+            <textarea id="prod-desc" class="admin-input admin-textarea" placeholder="Key features, highlights…"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="admin-label">Original Price (₹)</label>
+              <input type="number" id="prod-original-price" class="admin-input" placeholder="2999">
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Discounted Price (₹) *</label>
+              <input type="number" id="prod-price" class="admin-input" placeholder="1499">
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Discount %</label>
+              <input type="number" id="prod-discount" class="admin-input" placeholder="50" readonly>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="admin-label">Category *</label>
+              <select id="prod-category" class="admin-input admin-select">
+                <option value="">Select Category</option>
+                <option value="Tech & Gadgets">📱 Tech & Gadgets</option>
+                <option value="Home & Kitchen">🏠 Home & Kitchen</option>
+                <option value="Fashion">👗 Fashion</option>
+                <option value="Beauty & Personal Care">💄 Beauty & Personal Care</option>
+                <option value="Books">📚 Books</option>
+                <option value="Sports & Fitness">🏋️ Sports & Fitness</option>
+                <option value="Gaming">🎮 Gaming</option>
+                <option value="Baby & Kids">👶 Baby & Kids</option>
+                <option value="Grocery & Food">🛒 Grocery & Food</option>
+                <option value="Other">📦 Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Rating (1–5)</label>
+              <input type="number" id="prod-rating" class="admin-input" placeholder="4.5" min="1" max="5" step="0.1">
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Platform</label>
+              <select id="prod-platform" class="admin-input admin-select">
+                <option value="amazon">🛒 Amazon</option>
+                <option value="wishlink">💫 Wishlink</option>
+                <option value="flipkart">🔵 Flipkart</option>
+                <option value="meesho">💜 Meesho</option>
+                <option value="other">🔗 Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="admin-label">Product Image URL</label>
+            <div class="image-input-row">
+              <input type="url" id="prod-image" class="admin-input"
+                     placeholder="https://m.media-amazon.com/images/…" oninput="previewImage()">
+              <div class="image-preview" id="imagePreview"><span>No image</span></div>
+            </div>
+            <small class="form-hint">Right-click the product image on Amazon/Wishlink → Copy image address. Or host on <a href="https://imgbb.com" target="_blank">imgbb.com</a></small>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="admin-label">Tags (comma separated)</label>
+              <input type="text" id="prod-tags" class="admin-input" placeholder="wireless, earbuds, bluetooth">
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Stock Status</label>
+              <select id="prod-stock" class="admin-input admin-select">
+                <option value="instock">✅ In Stock</option>
+                <option value="limited">⚠️ Limited Stock</option>
+                <option value="outofstock">❌ Out of Stock</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row check-row">
+            <label class="admin-checkbox">
+              <input type="checkbox" id="prod-featured"><span>⭐ Mark as Featured</span>
+            </label>
+            <label class="admin-checkbox">
+              <input type="checkbox" id="prod-hot"><span>🔥 Mark as Hot Deal</span>
+            </label>
+            <label class="admin-checkbox">
+              <input type="checkbox" id="prod-new"><span>🆕 Mark as New</span>
+            </label>
+          </div>
+          <div class="form-actions">
+            <button class="btn-admin-primary" onclick="saveProduct()">💾 Save Product</button>
+            <button class="btn-admin-ghost" onclick="resetForm()">Reset Form</button>
+          </div>
+          <div class="save-message" id="saveMessage"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MANAGE PRODUCTS -->
+    <section class="admin-section" id="sec-manageProducts">
+      <div class="admin-section-header">
+        <h1>Manage Products</h1>
+        <p>Edit, delete, or update product visibility</p>
+      </div>
+      <div class="admin-card">
+        <div class="manage-toolbar">
+          <input type="text" class="admin-input" placeholder="Search products…"
+                 id="manageSearch" oninput="renderManageTable()" style="flex:1;min-width:200px">
+          <button class="btn-admin-ghost" onclick="exportData()">📤 Export JSON</button>
+          <button class="btn-admin-ghost" onclick="triggerImport()">📥 Import JSON</button>
+          <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
+        </div>
+        <div class="products-table-wrap">
+          <table class="products-table">
+            <thead>
+              <tr>
+                <th>Image</th><th>Name</th><th>Category</th>
+                <th>Price</th><th>Platform</th><th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody">
+              <tr><td colspan="7" style="text-align:center;padding:24px;color:#888">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section class="admin-section" id="sec-categories">
+      <div class="admin-section-header">
+        <h1>Categories</h1>
+        <p>Add or remove product categories</p>
+      </div>
+      <div class="admin-card">
+        <div class="cat-add-row">
+          <input type="text" id="newCatEmoji" class="admin-input" placeholder="🏷️" style="width:80px">
+          <input type="text" id="newCatName"  class="admin-input" placeholder="Category name">
+          <button class="btn-admin-primary" onclick="addCategory()">Add Category</button>
+        </div>
+        <div id="categoriesList" class="categories-list"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="admin-section" id="sec-settings">
+      <div class="admin-section-header">
+        <h1>Store Settings</h1>
+        <p>Customise your affiliate store</p>
+      </div>
+
+      <!-- Store Info -->
+      <div class="admin-card">
+        <h3>🛍️ Store Information</h3>
+        <div class="admin-form" style="margin-top:20px">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="admin-label">Store Name</label>
+              <input type="text" id="set-storeName" class="admin-input" placeholder="DealBuzz">
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Store Tagline</label>
+              <input type="text" id="set-tagline" class="admin-input" placeholder="Best Deals Curated Daily">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="admin-label">Amazon Associates Tag</label>
+              <input type="text" id="set-amazonTag" class="admin-input" placeholder="yourtag-21">
+            </div>
+            <div class="form-group">
+              <label class="admin-label">Wishlink Username</label>
+              <input type="text" id="set-wishlinkUser" class="admin-input" placeholder="@yourhandle">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="admin-label">Currency Symbol</label>
+              <select id="set-currency" class="admin-input admin-select">
+                <option value="₹">₹ INR</option>
+                <option value="$">$ USD</option>
+                <option value="£">£ GBP</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="admin-label">Affiliate Disclosure Text</label>
+            <textarea id="set-disclosure" class="admin-input admin-textarea"
+              placeholder="This site earns commissions from qualifying purchases through affiliate links."></textarea>
+          </div>
+          <div class="form-actions">
+            <button class="btn-admin-primary" onclick="saveSettings()">💾 Save Settings</button>
+          </div>
+          <div class="save-message" id="settingsSaveMsg"></div>
+        </div>
+      </div>
+
+      <!-- Change Password -->
+      <div class="admin-card">
+        <h3>🔑 Change Password</h3>
+        <p style="color:#888;margin-bottom:20px">Updates your Firebase Authentication password.</p>
+        <div class="admin-form" style="max-width:400px">
+          <div class="form-group">
+            <label class="admin-label">New Password</label>
+            <input type="password" id="new-password" class="admin-input" placeholder="Min 6 characters">
+          </div>
+          <div class="form-group">
+            <label class="admin-label">Confirm New Password</label>
+            <input type="password" id="confirm-password" class="admin-input" placeholder="Repeat new password">
+          </div>
+          <div class="form-actions">
+            <button class="btn-admin-primary" onclick="changePassword()">🔒 Update Password</button>
+          </div>
+          <div class="save-message" id="credMsg"></div>
+        </div>
+      </div>
+
+      <!-- Firebase Info -->
+      <div class="admin-card" style="border:1.5px solid rgba(255,107,53,0.2)">
+        <h3>🔥 Firebase Project</h3>
+        <p style="color:#888;margin:8px 0 16px">Your data is stored in Firebase Firestore. Manage users, rules, and billing in the Firebase Console.</p>
+        <a href="https://console.firebase.google.com" target="_blank" class="btn-admin-ghost">Open Firebase Console ↗</a>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="admin-card danger-zone">
+        <h3>⚠️ Danger Zone</h3>
+        <p>Permanently delete ALL products, categories, and settings from Firestore.</p>
+        <button class="btn-danger" onclick="clearAllData()">🗑️ Clear All Data</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+</div><!-- /adminApp -->
+
+<div class="toast" id="toast"></div>
+
+<script src="store.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
