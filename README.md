@@ -1,4 +1,4 @@
-# ⚡ DealBuzz — Affiliate Marketing Store
+# ⚡ DealBuzz — Affiliate Marketing Store (Demo : https://dealbuzz.netlify.app/admin.html)
 
 A fully functional affiliate e-commerce storefront with Firebase backend,
 real-time product sync, and a secured admin panel.
